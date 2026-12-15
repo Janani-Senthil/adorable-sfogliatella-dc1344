@@ -1,0 +1,273 @@
+================================================================================
+RESOLVEIT — COMPLETE PROJECT EXPLANATION
+================================================================================
+
+1. PROJECT OVERVIEW
+--------------------------------------------------------------------------------
+ResolveIT is a full-stack Civic Complaint Registration and Resolution Tracking
+System built with React + TypeScript + Vite + Tailwind CSS v4 on the frontend
+and Express + TypeScript + Prisma (MySQL with automatic JSON file fallback) on
+the backend.
+
+It enables citizens to submit complaints with photos and exact map locations,
+track progress publicly or inside their portal, verify staff updates via pop-up
+confirmations, and rate completed resolutions. For Officers, Admins, and Higher
+Authorities, it provides role-based dashboards, Chart.js analytics, an
+interactive Leaflet Hotspot Map, SLA escalation monitoring, user/department/
+category management, and PDF/Excel report exports.
+
+
+2. TECH STACK
+--------------------------------------------------------------------------------
+Frontend (client/):
+- React 19 + TypeScript + Vite 8
+- React Router DOM 7 (role-protected routes and public tracking routes)
+- Tailwind CSS v4 (@tailwindcss/vite) with custom Berry Sage Glass design system
+- Axios (client API wrapper with Bearer JWT interceptor)
+- i18next + react-i18next (English, Tamil, Hindi translations)
+- Leaflet + react-leaflet (interactive pin picker, location preview, hotspot map)
+- Chart.js + react-chartjs-2 (category bar chart and status doughnut chart)
+- Lucide React (icons) and React Hot Toast (notifications)
+
+Backend (server/):
+- Node.js + Express 5 + TypeScript
+- Prisma ORM targeting MySQL (server/prisma/schema.prisma)
+- Local persistent JSON fallback stores (server/src/services/demoStore.ts)
+- JWT authentication (jsonwebtoken) + password hashing (bcryptjs)
+- Multer (attachment uploads up to 5 files, 5 MB each: JPEG/PNG/WebP/PDF)
+- node-cron (periodic SLA breach escalation & auto-close jobs)
+- PDFKit (PDF report generation) & ExcelJS (XLSX spreadsheet export)
+- Helmet, CORS, Morgan
+
+
+3. PROJECT DIRECTORY STRUCTURE
+--------------------------------------------------------------------------------
+ResolveIt/
+  README.md                          Setup instructions, demo credentials, API list
+  package.json                       Root dependency manifest
+  RESOLVEIT_PROJECT_EXPLANATION.txt  This project documentation file
+
+  client/
+    index.html                       HTML shell, color-scheme meta & FOUC script
+    vite.config.ts                   Vite dev proxy (/api and /uploads -> :4000)
+    package.json                     Client scripts (dev, build, lint, preview)
+    public/
+      sw.js                          Service worker (resolveit-v2, production only)
+      manifest.webmanifest           PWA manifest
+    src/
+      main.tsx                       React root mount & prod-only SW registration
+      index.css                      Tailwind v4 tokens, light/dark variables, glass styles
+      i18n.ts                        Multilingual dictionary (en, ta, hi)
+      App.tsx                        Providers (Theme, Auth, Router) & route table
+      lib/
+        types.ts                     TypeScript interfaces & role constants
+        api.ts                       Axios instance, error formatting, image compression,
+                                     local AI keyword/priority helpers, time formatters
+      context/
+        auth-store.ts                AuthContext & useAuth hook
+        AuthContext.tsx              AuthProvider, unread polling, ProtectedRoute
+        theme-store.ts               ThemeContext & useTheme hook
+        ThemeContext.tsx             ThemeProvider (system/light/dark sync)
+      components/
+        cx.ts                        Conditional className helper
+        Layout.tsx                   AppShell (public PillNavbar vs Sidebar/MobileTopBar
+                                     + BottomTabBar + CitizenVerificationPopup)
+        CitizenVerificationPopup.tsx Pop-up modal prompting citizens to verify staff
+                                     updates (team arrived / entire problem solved)
+        ui/
+          index.ts                   Barrel exports for UI components
+          CalmBackground.tsx         Animated sage/charcoal ambient backdrop
+          primitives.tsx             BrandLogo, GlassCard, PrimaryButton, SecondaryButton,
+                                     ThemeToggle, LanguageSwitcher, NotificationBell,
+                                     StatusChip, PriorityBadge, AIBadge, Accordion, etc.
+          overlays.tsx               BottomSheet, Modal, ConfirmDialog
+          navigation.tsx             PillNavbar, MobileMenuOverlay, MobileTopBar,
+                                     BottomTabBar, Sidebar
+          complaint.tsx              ComplaintCard, Timeline, ProgressBar, StepWizard,
+                                     PhotoUploader, MapPinPicker,
+                                     ComplaintLocationPreview, StarRating
+          data.tsx                   StatCard, ChartCard, DataTable, FilterBar
+      pages/
+        PublicPages.tsx              PublicLanding, TrackPage, RoleLoginPage, NotFoundPage
+        CitizenPages.tsx             HomePage, NewComplaintPage, ComplaintsListPage,
+                                     ComplaintDetailPage, FeedbackPage,
+                                     NotificationsPage, ProfilePage
+        StaffPages.tsx               DashboardPage, EscalationsPage, HotspotMapPage,
+                                     ReportsPage, AdminUsersPage, AdminDepartmentsPage,
+                                     AdminCategoriesPage
+
+  server/
+    .env                             Environment variables (DATABASE_URL, JWT_SECRET, PORT)
+    package.json                     Server scripts (dev, build, start, prisma:*, db:*)
+    prisma/
+      schema.prisma                  MySQL schema (User, Department, Category,
+                                     Complaint, ComplaintCluster, ClusterSupporter,
+                                     Attachment, ComplaintUpdate, Feedback,
+                                     ReopenRequest, Notification, AuditLog)
+      seed.ts                        Database seed script for initial departments,
+                                     categories, demo users, and sample complaints
+    uploads/                         Uploaded complaint attachment files
+    src/
+      index.ts                       Express app setup, security/no-store headers,
+                                     static /uploads, routes, SLA cron startup
+      middleware/
+        auth.ts                      JWT authenticate() and role authorize() middleware
+      routes/
+        auth.ts                      /api/auth/register, /login, /me
+        complaints.ts                /api/complaints CRUD, status, assign, comments,
+                                     feedback, verify, reopen, check-duplicates, track
+        misc.ts                      /api/categories (public read), /ai/classify,
+                                     /notifications, /map/complaints, /dashboard/*,
+                                     /clusters/:id/support, /reports/export, /track/:code
+        management.ts                Admin-only CRUD for /users, /departments, /categories
+      services/
+        aiService.ts                 Multilingual keyword classification (EN/TA/HI),
+                                     urgency priority & sentiment detection
+        duplicateService.ts          Haversine distance (200 m) + TF/cosine text
+                                     similarity (0.6) duplicate check
+        slaService.ts                Cron jobs: auto-escalate overdue complaints every
+                                     30 min; auto-close 7-day-old resolved ones daily
+        notificationService.ts       Prisma notification creator helper
+        demoStore.ts                 Persistent JSON fallback stores (.resolveit-*.json)
+                                     used automatically when MySQL is unavailable
+
+
+4. USER ROLES & PORTALS
+--------------------------------------------------------------------------------
+1) COMPLAINANT (Citizen Portal — /citizen/login)
+   - Register a new account or sign in as a citizen.
+   - View personal complaint counts and recent complaints on /home.
+   - Submit new complaints via a 4-step wizard (/complaints/new):
+     * Step 1: Describe the issue in English, Tamil, or Hindi -> AI suggests
+       category and priority (with manual override).
+     * Step 2: Upload up to 5 photos (compressed client-side before upload).
+     * Step 3: Pin exact location on the Leaflet map (or use GPS geolocation)
+       and enter address; automatically checks nearby open complaints (200 m /
+       0.6 cosine similarity) and allows supporting an existing cluster.
+     * Step 4: Review summary, optionally toggle anonymous submission, and submit
+       to receive a unique sequential tracking code (RIT-YYYY-XXXXXX).
+   - Receive automatic pop-up verification prompts when staff update work as
+     assigned/in-progress or fixed, confirming whether the team arrived or the
+     entire problem is solved (or sending it back for re-verification).
+   - Rate resolved/closed complaints (1-5 stars + comment) or reopen a resolved
+     complaint (up to 2 times).
+
+2) OFFICER (Staff Portal — /admin/login)
+   - View complaints assigned to them or their department (/dashboard, /complaints).
+   - Update complaint status (Start Work -> IN_PROGRESS, Mark Resolved -> RESOLVED).
+   - Post public remarks or internal staff-only notes hidden from citizens.
+
+3) ADMIN & HIGHER_AUTHORITY (Admin Portal — /admin/login)
+   - View service overview KPIs (Total, Pending, In Progress, Resolved, Overdue)
+     and Chart.js charts (by Category and Status) on /dashboard.
+   - Assign or reassign complaints to any department and officer.
+   - Monitor escalated complaints (/escalations).
+   - Inspect all complaint pins and intensity circles on the Hotspot Map (/map),
+     with auto-fit bounds, quick jump pills, and overlapping-pin switcher.
+   - Export summary reports as PDF or Excel (.xlsx) on /reports.
+   - ADMIN also manages Users (/admin/users), Departments (/admin/departments),
+     and Categories & SLA days (/admin/categories).
+
+
+5. KEY CONCEPTS & WORKFLOWS
+--------------------------------------------------------------------------------
+A. Category & SLA (Service Level Agreement)
+   - Category: Classifies each complaint (defaults: Water, Electricity, Roads,
+     Hostel, Academic, Sanitation, Others) and maps it to a responsible
+     Department for automatic routing.
+   - SLA Days: Target days allowed to resolve a complaint in that category
+     (e.g., Sanitation: 2 days, Water/Electricity: 3 days, Hostel: 4 days,
+     Roads/Academic: 5 days, Others: 7 days).
+   - When registered, slaDeadline = now + slaDays. If an open complaint misses
+     its slaDeadline, slaService.ts automatically marks it ESCALATED and sends
+     a notification. Reopening a resolved complaint recalculates slaDeadline
+     using priority multipliers (URGENT: 0.5x, HIGH: 0.75x, others: 1.0x).
+
+B. Complaint Lifecycle & Citizen Verification Loop
+   REGISTERED
+     -> (Admin assigns / Officer starts work) -> ASSIGNED / IN_PROGRESS
+     -> [Citizen Pop-up: "Did the team come to solve the issue?"]
+        * YES -> Continues to IN_PROGRESS
+        * NO  -> Moves to REOPENED (REVERIFY_REQUIRED) & notifies staff
+     -> (Staff marks fixed) -> RESOLVED
+     -> [Citizen Pop-up: "Is the entire problem solved?"]
+        * YES -> Moves to CLOSED (eligible for Star Rating feedback)
+        * NO  -> Moves to REOPENED (REVERIFY_REQUIRED) & notifies staff
+
+C. Public Tracking (/track and /track/:code)
+   - Anyone with a tracking code (e.g., RIT-2026-000001) can check the public
+     status and milestone timeline without logging in.
+
+D. Light Mode & Dark Mode
+   - Controlled via ThemeProvider + <meta name="color-scheme" content="light dark">
+     + CSS light-dark() tokens and Tailwind @custom-variant dark in index.css.
+   - Follows OS preference by default and allows 1-click toggling from the
+     navigation bar or sidebar, adapting glass surfaces, inputs, scrollbars,
+     Leaflet map basemaps (light_all / dark_all), and Chart.js colors.
+
+E. Database & Local Fallback Persistence
+   - Primary database is MySQL via Prisma (server/prisma/schema.prisma).
+   - If MySQL is unavailable or credentials fail, the server seamlessly reads
+     and writes persistent JSON files inside server/ (.resolveit-users.json,
+     .resolveit-complaints.json, .resolveit-departments.json,
+     .resolveit-categories.json, .resolveit-notifications.json) so all
+     user-submitted data survives logout/login and server restarts.
+
+
+6. API ENDPOINTS SUMMARY
+--------------------------------------------------------------------------------
+Auth:
+- POST /api/auth/register                 Register new citizen account
+- POST /api/auth/login                    Login (returns JWT + user)
+- GET  /api/auth/me                       Current authenticated user profile
+
+Complaints:
+- GET  /api/complaints                    List complaints (role-filtered)
+- POST /api/complaints                    Create complaint + upload attachments
+- GET  /api/complaints/:id                Get complaint details + timeline
+- PUT  /api/complaints/:id/status         Update status (Officer/Admin/Authority)
+- PUT  /api/complaints/:id/assign         Assign department/officer (Admin/Authority)
+- POST /api/complaints/:id/comments       Add public remark or internal staff note
+- POST /api/complaints/:id/verify         Citizen Yes/No verification response
+- POST /api/complaints/:id/reopen         Citizen reopen resolved complaint (max 2)
+- POST /api/complaints/:id/feedback       Submit 1-5 star rating + comment
+- POST /api/complaints/check-duplicates   Check nearby similar open complaints
+- GET  /api/track/:complaintCode          Public tracking lookup (also /complaints/track/:code)
+
+Analytics, Map, Notifications, AI, Reports:
+- GET  /api/categories                    List categories & SLA days
+- POST /api/ai/classify                   AI category, priority & sentiment check
+- GET  /api/notifications                 List user notifications
+- PUT  /api/notifications/:id/read        Mark notification as read
+- GET  /api/map/complaints                Coordinates & statuses for Hotspot Map
+- GET  /api/dashboard/stats               Summary counters
+- GET  /api/dashboard/charts              Category, status, department counts
+- POST /api/clusters/:id/support          Support an existing duplicate cluster
+- GET  /api/reports/export?format=pdf|xlsx Export PDF or Excel report
+
+Admin Management (ADMIN role):
+- GET/POST/PUT        /api/users          Manage users and roles
+- GET/POST/PUT/DELETE /api/departments    Manage departments
+- GET/POST/PUT/DELETE /api/categories     Manage categories & SLA days
+
+
+7. HOW TO RUN LOCALLY
+--------------------------------------------------------------------------------
+1) Backend (Terminal 1):
+   cd server
+   npm install
+   npm run build
+   npm run dev        (runs on http://localhost:4000)
+
+2) Frontend (Terminal 2):
+   cd client
+   npm install
+   npm run dev        (runs on http://localhost:5173, proxies /api to :4000)
+
+3) Open http://localhost:5173 in your browser.
+   Demo accounts (password: Password@123):
+   - Citizen (/citizen/login):        user@resolveit.local
+   - Admin (/admin/login):            admin@resolveit.local
+   - Water Officer (/admin/login):    water.officer@resolveit.local
+   - Higher Authority (/admin/login): authority@resolveit.local
+================================================================================

@@ -1,0 +1,10 @@
+{
+  "name": "ResolveIT",
+  "short_name": "ResolveIT",
+  "description": "Report and track civic complaints",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F7FB",
+  "theme_color": "#1E4ED8",
+  "icons": []
+}

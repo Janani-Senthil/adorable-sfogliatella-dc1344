@@ -1,0 +1,198 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  COMPLAINANT
+  OFFICER
+  ADMIN
+  HIGHER_AUTHORITY
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum Status {
+  REGISTERED
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+  REOPENED
+  ESCALATED
+}
+
+enum UpdateType {
+  STATUS_CHANGE
+  REMARK
+  INTERNAL_NOTE
+  ESCALATION
+  REASSIGNMENT
+}
+
+model User {
+  id           Int              @id @default(autoincrement())
+  name         String
+  email        String           @unique
+  phone        String?
+  passwordHash String
+  role         Role             @default(COMPLAINANT)
+  departmentId Int?
+  department   Department?      @relation("DepartmentUsers", fields: [departmentId], references: [id])
+  isActive     Boolean          @default(true)
+  createdAt    DateTime         @default(now())
+  complaints   Complaint[]
+  updates      ComplaintUpdate[]
+  notifications Notification[]
+  auditLogs    AuditLog[]
+  feedback     Feedback[]
+}
+
+model Department {
+  id            Int         @id @default(autoincrement())
+  name          String      @unique
+  headOfficerId Int?
+  users         User[]      @relation("DepartmentUsers")
+  categories    Category[]
+  complaints    Complaint[]
+}
+
+model Category {
+  id           Int               @id @default(autoincrement())
+  name         String            @unique
+  departmentId Int
+  department   Department        @relation(fields: [departmentId], references: [id])
+  slaDays      Int               @default(3)
+  complaints   Complaint[]
+  clusters     ComplaintCluster[]
+}
+
+model Complaint {
+  id                   Int               @id @default(autoincrement())
+  complaintCode        String            @unique
+  userId               Int
+  user                 User              @relation(fields: [userId], references: [id])
+  isAnonymous          Boolean           @default(false)
+  title                String
+  description          String
+  categoryId           Int
+  category             Category          @relation(fields: [categoryId], references: [id])
+  priority             Priority          @default(MEDIUM)
+  status               Status            @default(REGISTERED)
+  aiAssigned           Boolean           @default(false)
+  sentiment            String?
+  latitude             Float
+  longitude            Float
+  address              String
+  clusterId            Int?
+  cluster              ComplaintCluster? @relation(fields: [clusterId], references: [id])
+  assignedOfficerId    Int?
+  assignedDepartmentId Int?
+  department           Department?       @relation(fields: [assignedDepartmentId], references: [id])
+  slaDeadline          DateTime
+  escalatedAt          DateTime?
+  resolvedAt           DateTime?
+  closedAt             DateTime?
+  reopenCount          Int               @default(0)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  attachments          Attachment[]
+  updates              ComplaintUpdate[]
+  feedback             Feedback[]
+  reopenRequests       ReopenRequest[]
+
+  @@index([latitude, longitude])
+  @@index([categoryId, status])
+}
+
+model ComplaintCluster {
+  id         Int               @id @default(autoincrement())
+  categoryId Int
+  category   Category          @relation(fields: [categoryId], references: [id])
+  centerLat  Float
+  centerLng  Float
+  reportCount Int              @default(1)
+  priority   Priority          @default(MEDIUM)
+  createdAt  DateTime          @default(now())
+  complaints Complaint[]
+  supporters ClusterSupporter[]
+}
+
+model ClusterSupporter {
+  id          Int             @id @default(autoincrement())
+  clusterId   Int
+  cluster     ComplaintCluster @relation(fields: [clusterId], references: [id])
+  userId      Int
+  complaintId Int
+}
+
+model Attachment {
+  id          Int       @id @default(autoincrement())
+  complaintId Int
+  complaint   Complaint @relation(fields: [complaintId], references: [id])
+  filePath    String
+  fileType    String
+  uploadedBy  Int
+}
+
+model ComplaintUpdate {
+  id          Int        @id @default(autoincrement())
+  complaintId Int
+  complaint   Complaint  @relation(fields: [complaintId], references: [id])
+  userId      Int
+  user        User       @relation(fields: [userId], references: [id])
+  type        UpdateType
+  oldStatus   Status?
+  newStatus   Status?
+  message     String
+  isInternal  Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+}
+
+model Feedback {
+  id          Int       @id @default(autoincrement())
+  complaintId Int       @unique
+  complaint   Complaint @relation(fields: [complaintId], references: [id])
+  rating      Int
+  comment     String?
+  createdAt   DateTime  @default(now())
+  userId      Int
+  user        User      @relation(fields: [userId], references: [id])
+}
+
+model ReopenRequest {
+  id          Int       @id @default(autoincrement())
+  complaintId Int
+  complaint   Complaint @relation(fields: [complaintId], references: [id])
+  reason      String
+  createdAt   DateTime  @default(now())
+}
+
+model Notification {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id])
+  complaintId Int?
+  message     String
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  entity    String
+  entityId  String
+  createdAt DateTime @default(now())
+}
