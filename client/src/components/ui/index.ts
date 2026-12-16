@@ -1,4 +1,4 @@
-export { CalmBackground } from './CalmBackground'
+export { CalmBackground } from './calmbackground'
 export {
   Accordion,
   AIBadge,

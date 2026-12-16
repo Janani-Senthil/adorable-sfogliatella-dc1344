@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { WifiOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/auth-store'
-import { CitizenVerificationPopup } from './CitizenVerificationPopup'
+import { CitizenVerificationPopup } from './citizenverificationpopup'
 import {
   BerryToaster,
   BottomTabBar,
