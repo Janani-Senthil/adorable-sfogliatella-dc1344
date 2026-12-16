@@ -2,10 +2,10 @@ import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import './i18n'
 import i18nInstance from './i18n'
-import { AuthProvider, ProtectedRoute } from './context/AuthContext'
-import { ThemeProvider } from './context/ThemeContext'
-import { AppShell } from './components/Layout'
-import { NotFoundPage, PublicLanding, RoleLoginPage, TrackPage } from './pages/PublicPages'
+import { AuthProvider, ProtectedRoute } from './context/authcontext'
+import { ThemeProvider } from './context/themecontext'
+import { AppShell } from './components/layout'
+import { NotFoundPage, PublicLanding, RoleLoginPage, TrackPage } from './pages/publicpages'
 import {
   ComplaintDetailPage,
   ComplaintsListPage,
@@ -14,7 +14,7 @@ import {
   NewComplaintPage,
   NotificationsPage,
   ProfilePage,
-} from './pages/CitizenPages'
+} from './pages/citizenpages'
 import {
   AdminCategoriesPage,
   AdminDepartmentsPage,
@@ -23,7 +23,7 @@ import {
   EscalationsPage,
   HotspotMapPage,
   ReportsPage,
-} from './pages/StaffPages'
+} from './pages/staffpages'
 
 function AppRoutes() {
   return (
